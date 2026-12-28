@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 export async function analyzeWithAI(audit) {
   if (!process.env.OPENAI_API_KEY) return { enabled:false, message:'AI analysis skipped: OPENAI_API_KEY is not configured.' };
   const endpoint = process.env.OPENAI_BASE_URL || 'https://api.openai.com/v1/chat/completions';
@@ -10,5 +11,5 @@ export async function analyzeWithAI(audit) {
   const raw=payload.choices?.[0]?.message?.content||'{}';
   const parsed=JSON.parse(raw);
   const findings=Array.isArray(parsed.findings)?parsed.findings:[];
-  return {enabled:true,findings:findings.slice(0,12).map(x=>({...x,category:'AI visual review',pageUrl:audit.url,selector:'',id:crypto.randomUUID()}))};
+  return {enabled:true,findings:findings.slice(0,12).map(x=>({...x,category:'AI visual review',pageUrl:audit.url,selector:'',id:randomUUID()}))};
 }
