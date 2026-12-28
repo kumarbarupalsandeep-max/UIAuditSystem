@@ -46,7 +46,7 @@ app.get('/api/audits', async (_req,res) => {
   res.json({items});
 });
 app.get('/api/audits/:id', async (req,res) => {
-  const audit=audits.get(req.params.id) || await findAudit(req.params.id);
+  const audit=audits.get(req.params.id) || await findAudit(req.params.id).catch(()=>null);
   if(!audit) return res.status(404).json({error:'Audit not found.'});
   res.json({audit});
 });
