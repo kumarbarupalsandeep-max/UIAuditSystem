@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import { randomUUID } from 'node:crypto';
 import { runAudit } from './scanner.js';
 import { annotateScreenshots, sendHtml, sendPdf } from './reports.js';
 import { validatePublicUrl } from './security.js';
@@ -18,7 +19,7 @@ app.post('/api/audits', async (req,res) => {
   try {
     const target = await validatePublicUrl(req.body?.url);
     if (running.size >= 2) return res.status(429).json({ error:'Scanner is busy. Try again in a moment.' });
-    const jobId = crypto.randomUUID();
+    const jobId = randomUUID();
     const record = { id:jobId, url:target.href, status:'queued', createdAt:new Date().toISOString(), score:null, issues:[], pages:[], screenshots:[], counts:{critical:0,high:0,medium:0,low:0}, summary:{pagesScanned:0,screenshotsCaptured:0,issueCount:0} };
     audits.set(jobId,record);
     running.add(jobId);
