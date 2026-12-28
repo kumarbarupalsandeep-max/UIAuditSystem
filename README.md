@@ -1,11 +1,12 @@
 # AI-Powered Website UI Audit System
 
-React + Express + Playwright website UI audit platform. It scans public websites you own or are authorized to test, captures desktop/tablet/mobile screenshots, checks common responsive and accessibility issues, and exports reports.
+React + Express + Playwright website UI audit platform. It scans public websites you own or are authorized to test, captures desktop/tablet/mobile screenshots, checks responsive and accessibility issues, optionally reviews screenshots with an AI vision model, and exports reports.
 
 ## Requirements
 - Node.js 20+
 - npm
-- Chromium browser (installed through Playwright)
+- Chromium (Playwright)
+- MongoDB is optional; without it, audit history is kept in server memory.
 
 ## Run locally
 Terminal 1:
@@ -16,7 +17,6 @@ npx playwright install chromium
 cp .env.example .env
 npm run dev
 ```
-
 Terminal 2:
 ```bash
 cd frontend
@@ -25,34 +25,52 @@ npm run dev
 ```
 Open http://localhost:5173. API health: http://localhost:5000/api/health
 
+## Optional integrations
+Edit `backend/.env`:
+- `MONGODB_URI=mongodb://127.0.0.1:27017/uiauditsystem` enables persistent audit history.
+- `OPENAI_API_KEY=...` enables screenshot-based AI visual review.
+- `OPENAI_MODEL=gpt-4o-mini` selects the vision-capable model.
+- `OPENAI_BASE_URL=...` supports a compatible chat-completions endpoint.
+
+Never commit real API keys or database credentials.
+
 ## Implemented
-- Responsive React dashboard
-- Express API and Playwright Chromium scanner
-- Public URL/DNS/IP checks and browser-request blocking for private/reserved destinations
-- Same-origin link discovery (up to 8 pages)
+- Responsive React dashboard connected to the API
+- Playwright Chromium scanner with same-origin page discovery (up to 8 pages)
 - Desktop (1440), tablet (820), mobile (390) screenshots
+- URL/DNS/IP checks and per-request browser destination validation
 - Heuristic checks: horizontal overflow, missing image alt, unnamed buttons/inputs, small touch targets
 - axe-core WCAG accessibility checks
-- Browser console and failed-network-request findings
-- Annotated screenshot evidence
-- PDF, HTML and JSON report endpoints
-- In-memory audit history for the current server session
+- Browser console errors and failed network request findings
+- Screenshot evidence with red audit border
+- PDF, HTML and JSON report downloads
+- Optional MongoDB persistence and optional AI screenshot review
+- Audit status polling and severity filters
 
 ## API
 - `GET /api/health`
-- `POST /api/audits` with JSON `{"url":"https://example.com"}` (returns an audit ID)
+- `POST /api/audits` with JSON `{"url":"https://example.com"}`
 - `GET /api/audits`
-- `GET /api/audits/:id` (poll until status is completed/failed)
+- `GET /api/audits/:id`
 - `GET /api/audits/:id/report.pdf`
 - `GET /api/audits/:id/report.html`
 - `GET /api/audits/:id/report.json`
 
-## Important limitations
-- Audit history is in memory and is cleared when the API process restarts; MongoDB persistence is not yet connected.
-- AI-generated visual interpretation is not enabled. Current findings come from browser/DOM heuristics and axe-core.
-- Annotated images currently mark the captured page as audit evidence; issue-specific element boxes are a future enhancement.
-- Scanner page limit is 8 per audit and concurrent audit limit is 2.
-- Run npm install, install Chromium, and test in your environment before production use.
+## Tests
+Run backend unit tests:
+```bash
+cd backend
+npm test
+```
+Install Chromium before running a live audit.
 
-## Security
-Only scan websites you own or have permission to test. The backend resolves DNS and blocks private/reserved IP addresses; browser requests are validated before navigation. Use a network-isolated worker/container and strict egress firewall for production, and add rate limits, authentication, job queueing and retention policies before exposing this service publicly.
+## Current limits / production checklist
+- Scanner is capped at 8 same-origin pages and 2 concurrent jobs.
+- AI review is skipped unless an API key and compatible vision model are configured.
+- Without MongoDB, history is lost when the API process restarts.
+- Red annotation currently marks screenshot evidence as a whole; element-specific issue rectangles are a future enhancement.
+- This is a development foundation, not a hardened public SaaS. Before public deployment add authentication, rate limiting, a durable job queue, storage lifecycle controls, isolated browser workers, strict outbound network firewall rules, and monitoring.
+- DNS is checked before navigation and browser requests, but production deployments should additionally enforce network-level egress restrictions to mitigate DNS rebinding and infrastructure-specific routing risks.
+
+## Responsible use
+Only scan websites you own or have permission to test. Do not use this service to probe private networks or systems without authorization.
