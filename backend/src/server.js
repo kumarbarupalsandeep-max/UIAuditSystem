@@ -31,6 +31,10 @@ app.post('/api/audits', async (req,res) => {
       await annotateScreenshots(result);
       try { result.ai = await analyzeWithAI(result); if (result.ai.enabled) result.issues.push(...result.ai.findings); }
       catch (error) { result.ai = { enabled:true, error:error.message }; }
+      result.counts = {critical:0,high:0,medium:0,low:0};
+      for (const finding of result.issues) result.counts[finding.severity] = (result.counts[finding.severity] || 0) + 1;
+      result.summary.issueCount = result.issues.length;
+      result.score = Math.max(0,Math.round(100-result.counts.critical*15-result.counts.high*8-result.counts.medium*3-result.counts.low));
       const completed = {...result,id:jobId}; audits.set(jobId,completed);
       await saveAudit(completed).catch(err=>console.warn('Audit persistence unavailable:',err.message));
     }).catch(async error => { const failed={...record,status:'failed',error:error.message};audits.set(jobId,failed);await saveAudit(failed).catch(()=>{}); }).finally(() => running.delete(jobId));
