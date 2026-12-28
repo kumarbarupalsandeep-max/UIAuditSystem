@@ -42,7 +42,7 @@ app.post('/api/audits', async (req,res) => {
 });
 app.get('/api/audits', async (_req,res) => {
   const stored=await listAudits().catch(()=>null);
-  const items=(stored || [...audits.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt))).map(({screenshots,annotatedScreenshots,issues,...item})=>({...item,issueCount:issues?.length || 0}));
+  const items=(stored || [...audits.values()].sort((a,b)=>b.createdAt.localeCompare(a.createdAt))).map(({screenshots,annotatedScreenshots,issues,...item})=>({...item,issueCount:issues?.length ?? item.summary?.issueCount ?? 0}));
   res.json({items});
 });
 app.get('/api/audits/:id', async (req,res) => {
@@ -51,7 +51,7 @@ app.get('/api/audits/:id', async (req,res) => {
   res.json({audit});
 });
 app.get('/api/audits/:id/report.json', async (req,res) => {
-  const audit=audits.get(req.params.id) || await findAudit(req.params.id); if(!audit) return res.status(404).json({error:'Audit not found.'});
+  const audit=audits.get(req.params.id) || await findAudit(req.params.id).catch(()=>null); if(!audit) return res.status(404).json({error:'Audit not found.'});
   res.setHeader('Content-Disposition',`attachment; filename="ui-audit-${audit.id}.json"`); res.json(audit);
 });
 app.get('/api/audits/:id/report.html', async (req,res) => {
