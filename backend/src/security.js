@@ -12,7 +12,7 @@ function isPrivateIPv4(ip) {
 }
 function isPrivateIPv6(ip) {
   const v = ip.toLowerCase().split('%')[0];
-  if (v.startsWith('::ffff:')) { const mapped=v.slice(7); if (net.isIP(mapped)===4) return isPrivateIPv4(mapped); }
+  if (v.startsWith('::ffff:')) return true;
   return v === '::' || v === '::1' || v.startsWith('fc') || v.startsWith('fd') ||
     v.startsWith('fe8') || v.startsWith('fe9') || v.startsWith('fea') ||
     v.startsWith('feb') || v.startsWith('ff') || v.startsWith('2001:db8') ||
