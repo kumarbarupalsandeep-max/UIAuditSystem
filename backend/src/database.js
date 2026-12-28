@@ -10,6 +10,6 @@ export async function connectDatabase(){
   await mongoose.connect(process.env.MONGODB_URI,{serverSelectionTimeoutMS:5000});
   console.log('MongoDB connected'); return true;
 }
-export async function saveAudit(audit){if(mongoose.connection.readyState===1) await Audit.findOneAndUpdate({id:audit.id},audit,{upsert:true,new:true});}
+export async function saveAudit(audit){if(mongoose.connection.readyState===1) { const {screenshots,annotatedScreenshots,...metadata}=audit; await Audit.findOneAndUpdate({id:audit.id},{...metadata,screenshots:[],annotatedScreenshots:[]},{upsert:true,new:true}); }}
 export async function listAudits(){if(mongoose.connection.readyState===1)return Audit.find({},'-screenshots -annotatedScreenshots -issues').sort({createdAt:-1}).lean();return null;}
 export async function findAudit(id){if(mongoose.connection.readyState===1)return Audit.findOne({id}).lean();return null;}
